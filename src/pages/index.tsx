@@ -1,5 +1,8 @@
 import Image from "next/image";
 import { Geist, Geist_Mono } from "next/font/google";
+import { useRouter } from "next/router";
+import { supabase } from '@/utils/supabaseClient';
+import { useEffect, useState } from "react";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -12,11 +15,50 @@ const geistMono = Geist_Mono({
 });
 
 export default function Home() {
+  const router = useRouter();
+  const { g } = router.query;
+  const [guestName, setGuestName] = useState("");
+  const [validFor, setValidFor] = useState("");
+
+  useEffect(() => {
+    if (!g) return;
+    const fetchGuest = async () => {
+      const { data, error } = await supabase
+        .from('guests')
+        .select('name, valid_for')
+        .eq('id', g)
+        .single();
+      if (data) {
+        setGuestName(data.name);
+        setValidFor(data.valid_for);
+      } else {
+        setGuestName("");
+        setValidFor("");
+      }
+    };
+    fetchGuest();
+  }, [g]);
+
   return (
     <div
       className={`${geistSans.className} ${geistMono.className} grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]`}
     >
       <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
+        {(guestName || validFor) && (
+          <div className="w-full p-4 border rounded-lg bg-white/5 space-y-2">
+            {guestName && (
+              <p className="text-lg">
+                Welcome,{" "}
+                <span className="font-semibold">{guestName}</span>
+              </p>
+            )}
+            {validFor && (
+              <p className="text-sm text-gray-500">
+                Valid for: {validFor}
+              </p>
+            )}
+          </div>
+        )}
         <Image
           className="dark:invert"
           src="/next.svg"
