@@ -1,3 +1,4 @@
+'use client';
 import { Geist, Geist_Mono } from "next/font/google";
 import { useRouter } from "next/router";
 import { supabase } from '@/utils/supabaseClient';
@@ -16,7 +17,7 @@ const geistMono = Geist_Mono({
 });
 
 export type Wishes = {
-  sender: string;
+  name: string;
   wish: string;
 };
 
@@ -25,16 +26,14 @@ export default function Home() {
   const { g } = router.query;
   const [guestName, setGuestName] = useState("");
   const [validFor, setValidFor] = useState("");
-    const [name, setName] = useState("");
+  const [name, setName] = useState("");
   const [wish, setWish] = useState("");
   const [wishes, setWishes] = useState<Wishes[]>([]);
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (!g) return;
-    const fetchGuest = async () => {
+      const fetchGuest = async () => {
       const { data, error } = await supabase
         .from('guests')
         .select('name, valid_for')
@@ -48,8 +47,7 @@ export default function Home() {
         setValidFor("1");
       }
     };
-    fetchGuest();
-    const fetchWish = async () => {
+        const fetchWish = async () => {
       const { data, error } = await supabase
         .from('wishes')
         .select('*');
@@ -57,176 +55,185 @@ export default function Home() {
         setWishes(data);
       }
     };
-    fetchWish();
-  }, [g]);
-    const handleAddWish = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name || !wish) return;
-    const { error } = await supabase.from("wishes").insert({
-      name,
-      wish,
-    });
-    if (error) setError(error.message);
-    else {
-      setSuccess("Wish added successfully!");
-      setName("");
-      setWish("");
-      setTimeout(() => setSuccess(""), 1000);
+useEffect(() => {
+  if (!g) return; // wait until router.query.g is available
+  fetchGuest();
+  fetchWish();
+}, [g]);
+
+const handleAddWish = async (e: React.FormEvent<HTMLFormElement>) => {
+  e.preventDefault();
+  if (!name || !wish) return;
+
+  setLoading(true); // ← this was missing
+
+  const { error } = await supabase.from("wishes").insert({ name, wish });
+
+  if (error) setError(error.message);
+  else {
+    setSuccess("Wish added successfully!");
+    setName("");
+    setWish("");
+    setTimeout(() => setSuccess(""), 1000);
+    fetchWish(); // Optional: re-fetch wishes after adding
+  }
+
+  setLoading(false);
+};
+// --- HOOKS AND HANDLERS ---
+const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+const [audioPlaying, setAudioPlaying] = useState(true);
+const [showOverlay, setShowOverlay] = useState(true);
+const totalSlides = 10;
+const audioRef = useRef<HTMLAudioElement>(null);
+const [timer, setTimer] = useState({ days: '00', hours: '00', minutes: '00', seconds: '00' });
+const [modalOpen, setModalOpen] = useState(false);
+const [carouselSlide, setCarouselSlide] = useState(1);
+
+// --- CLIENT-ONLY EFFECTS ---
+useEffect(() => {
+  if (typeof window === 'undefined') return;
+
+  // Navbar background on scroll
+  const handleScroll = () => {
+    const nav = document.querySelector('nav');
+    if (!nav) return;
+    if (window.scrollY > 50) {
+      nav.style.backgroundColor = "rgba(195, 195, 195, 0.5)";
+    } else {
+      nav.style.backgroundColor = "transparent";
     }
-    setLoading(false);
   };
-    {/* --- HOOKS AND HANDLERS --- */}
-    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-    const [audioPlaying, setAudioPlaying] = useState(true);
-    const [showOverlay, setShowOverlay] = useState(true);
-    const [currentSlide, setCurrentSlide] = useState(1);
-    const totalSlides = 10;
-    const audioRef = useRef<HTMLAudioElement>(null);
-    const [timer, setTimer] = useState({days: '00', hours: '00', minutes: '00', seconds: '00'});
-    const [modalOpen, setModalOpen] = useState(false);
-    const [carouselSlide, setCarouselSlide] = useState(1);
 
-    {/* --- EFFECTS --- */}
-      // Navbar background on scroll
-      useEffect(() => {
-      const handleScroll = () => {
-        const nav = document.querySelector('nav');
-        if (!nav) return;
-        if (window.scrollY > 50) {
-        nav.style.backgroundColor = "rgba(195, 195, 195, 0.5)";
-        } else {
-        nav.style.backgroundColor = "transparent";
-        }
-      };
-      window.addEventListener('scroll', handleScroll);
-      return () => window.removeEventListener('scroll', handleScroll);
-      }, []);
+  window.addEventListener('scroll', handleScroll);
+  return () => window.removeEventListener('scroll', handleScroll);
+}, []);
 
-      // Image fade-in/slide animations on scroll
-      useEffect(() => {
-      const animateImages = () => {
-        const floats = document.querySelectorAll('img.img-float');
-        floats.forEach(img => {
-        const rect = img.getBoundingClientRect();
-        if (rect.top < window.innerHeight && rect.bottom > 0) {
-          img.classList.add('animated');
-          (img as HTMLElement).style.transform = 'translateY(0)';
-          (img as HTMLElement).style.opacity = '1';
-        } else {
-          img.classList.remove('animated');
-          (img as HTMLElement).style.transform = 'translateY(25px)';
-          (img as HTMLElement).style.opacity = '0';
-        }
-        });
-        const lefts = document.querySelectorAll('img.img-slide-left');
-        lefts.forEach(img => {
-        const rect = img.getBoundingClientRect();
-        if (rect.top < window.innerHeight && rect.bottom > 0) {
-          img.classList.add('animated');
-          (img as HTMLElement).style.transform = 'translateX(0)';
-          (img as HTMLElement).style.opacity = '1';
-        } else {
-          img.classList.remove('animated');
-          (img as HTMLElement).style.transform = 'translateX(100px)';
-          (img as HTMLElement).style.opacity = '0';
-        }
-        });
-        const rights = document.querySelectorAll('img.img-slide-right');
-        rights.forEach(img => {
-        const rect = img.getBoundingClientRect();
-        if (rect.top < window.innerHeight && rect.bottom > 0) {
-          img.classList.add('animated');
-          (img as HTMLElement).style.transform = 'translateX(0)';
-          (img as HTMLElement).style.opacity = '1';
-        } else {
-          img.classList.remove('animated');
-          (img as HTMLElement).style.transform = 'translateX(-100px)';
-          (img as HTMLElement).style.opacity = '0';
-        }
-        });
-      };
-      window.addEventListener('scroll', animateImages);
-      // Initial run
-      animateImages();
-      return () => window.removeEventListener('scroll', animateImages);
-      }, []);
+useEffect(() => {
 
-    {/* --- COUNTDOWN TIMER --- */}
-      useEffect(() => {
-      const countDownDate = new Date(2025, 7, 17, 17, 0, 0, 0).getTime();
-      const interval = setInterval(() => {
-        const now = new Date().getTime();
-        const distance = countDownDate - now;
-        if (distance < 0) {
-        setTimer({days: '00', hours: '00', minutes: '00', seconds: '00'});
-        clearInterval(interval);
-        return;
-        }
-        const days = Math.floor(distance / (1000 * 60 * 60 * 24));
-        const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-        const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
-        const seconds = Math.floor((distance % (1000 * 60)) / 1000);
-        setTimer({
-        days: String(days).padStart(2, '0'),
-        hours: String(hours).padStart(2, '0'),
-        minutes: String(minutes).padStart(2, '0'),
-        seconds: String(seconds).padStart(2, '0'),
-        });
-      }, 1000);
-      return () => clearInterval(interval);
-      }, []);
-
-    {/* --- CAROUSEL HANDLERS --- */}
-      const showSlide = (slide: number) => {
-      setCarouselSlide(slide);
-      setModalOpen(true);
-      };
-      const nextSlide = () => setCarouselSlide(carouselSlide === totalSlides ? 1 : carouselSlide + 1);
-      const previousSlide = () => setCarouselSlide(carouselSlide === 1 ? totalSlides : carouselSlide - 1);
-      const closeModal = () => setModalOpen(false);
-
-    {/* --- MOBILE MENU HANDLER --- */}
-      const toggleMobileMenu = () => setMobileMenuOpen(open => !open);
-
-    {/* --- AUDIO HANDLER --- */}
-      const toggleAudio = () => {
-      if (!audioRef.current) return;
-      if (audioRef.current.paused) {
-        audioRef.current.play();
-        setAudioPlaying(true);
+  // Image animations on scroll
+  const animateImages = () => {
+    const floats = document.querySelectorAll('img.img-float');
+    floats.forEach(img => {
+      const rect = img.getBoundingClientRect();
+      const el = img as HTMLElement;
+      if (rect.top < window.innerHeight && rect.bottom > 0) {
+        img.classList.add('animated');
+        el.style.transform = 'translateY(0)';
+        el.style.opacity = '1';
       } else {
-        audioRef.current.pause();
-        setAudioPlaying(false);
+        img.classList.remove('animated');
+        el.style.transform = 'translateY(25px)';
+        el.style.opacity = '0';
       }
-      };
+    });
 
-    {/* --- OVERLAY HANDLER --- */}
-      const hideOverlay = () => {
-      setShowOverlay(false);
-      if (audioRef.current) audioRef.current.play();
-      };
+    const lefts = document.querySelectorAll('img.img-slide-left');
+    lefts.forEach(img => {
+      const rect = img.getBoundingClientRect();
+      const el = img as HTMLElement;
+      if (rect.top < window.innerHeight && rect.bottom > 0) {
+        img.classList.add('animated');
+        el.style.transform = 'translateX(0)';
+        el.style.opacity = '1';
+      } else {
+        img.classList.remove('animated');
+        el.style.transform = 'translateX(100px)';
+        el.style.opacity = '0';
+      }
+    });
 
-    {/* --- JSX CHANGES --- */}
-    {/* 
-      - Replace all onClick={toggleMobileMenu()} with onClick={toggleMobileMenu}
-      - For audio: <audio ref={audioRef} ... />
-      - For mobile menu: use {mobileMenuOpen ? '' : 'hidden'} in className
-      - For modal: use {modalOpen ? '' : 'hidden'} in className
-      - For overlay: use {showOverlay ? '' : 'hidden'} in className
-      - For carousel slides: show only the slide where index === carouselSlide
-    */}
+    const rights = document.querySelectorAll('img.img-slide-right');
+    rights.forEach(img => {
+      const rect = img.getBoundingClientRect();
+      const el = img as HTMLElement;
+      if (rect.top < window.innerHeight && rect.bottom > 0) {
+        img.classList.add('animated');
+        el.style.transform = 'translateX(0)';
+        el.style.opacity = '1';
+      } else {
+        img.classList.remove('animated');
+        el.style.transform = 'translateX(-100px)';
+        el.style.opacity = '0';
+      }
+    });
+  };
 
-    {/* --- MODAL JSX EXAMPLE --- */}
-    {/* 
-      <div className={`fixed ... ${modalOpen ? '' : 'hidden'}`} id="myModal">...</div>
-      {Array.from({length: totalSlides}).map((_, i) => (
-      <div key={i} className={`w-full flex-shrink-0 px-4 py-6 ${carouselSlide === i+1 ? '' : 'hidden'}`} id={`act${i+1}`}>
-        <img src={`/assets/slide_6/g${i+1}.avif`} ... />
-      </div>
-      ))}
-    */}
+  window.addEventListener('scroll', animateImages);
+  animateImages(); // Initial run
 
+  return () => window.removeEventListener('scroll', animateImages);
+}, []);
 
+// --- COUNTDOWN TIMER ---
+useEffect(() => {
+  if (typeof window === 'undefined') return;
+
+  const countDownDate = new Date(2025, 7, 17, 17, 0, 0, 0).getTime();
+
+  const interval = setInterval(() => {
+    const now = new Date().getTime();
+    const distance = countDownDate - now;
+
+    if (distance < 0) {
+      setTimer({ days: '00', hours: '00', minutes: '00', seconds: '00' });
+      clearInterval(interval);
+      return;
+    }
+
+    const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+    setTimer({
+      days: String(days).padStart(2, '0'),
+      hours: String(hours).padStart(2, '0'),
+      minutes: String(minutes).padStart(2, '0'),
+      seconds: String(seconds).padStart(2, '0'),
+    });
+  }, 1000);
+
+  return () => clearInterval(interval);
+}, []);
+
+// --- CAROUSEL HANDLERS ---
+const showSlide = (slide: number) => {
+  setCarouselSlide(slide);
+  setModalOpen(true);
+};
+
+const nextSlide = () =>
+  setCarouselSlide(carouselSlide === totalSlides ? 1 : carouselSlide + 1);
+
+const previousSlide = () =>
+  setCarouselSlide(carouselSlide === 1 ? totalSlides : carouselSlide - 1);
+
+const closeModal = () => setModalOpen(false);
+
+// --- MOBILE MENU HANDLER ---
+const toggleMobileMenu = () => setMobileMenuOpen(prev => !prev);
+
+// --- AUDIO HANDLER ---
+const toggleAudio = () => {
+  if (!audioRef.current) return;
+
+  if (audioRef.current.paused) {
+    audioRef.current.play();
+    setAudioPlaying(true);
+  } else {
+    audioRef.current.pause();
+    setAudioPlaying(false);
+  }
+};
+
+// --- OVERLAY HANDLER ---
+const hideOverlay = () => {
+  setShowOverlay(false);
+  if (audioRef.current) {
+    audioRef.current.play();
+  }
+};
   return (
   <body>
           <Head>
@@ -235,17 +242,18 @@ export default function Home() {
           crossOrigin="anonymous"
         ></script>
       </Head>
-    <audio ref={audioRef} id="myAudio" autoPlay loop>
-      <source src="/assets/bgsound.mp3" type="audio/mpeg" />
-      Your browser does not support the audio element.
-    </audio>
-    <div id="audioControl" onClick={toggleAudio}>
-      {audioPlaying ? (
-        <i className="fa-solid fa-volume-up" style={{ color: "#000" }}></i>
-      ) : (
-        <i className="fa-solid fa-volume-mute" style={{ color: "#000" }}></i>
-      )}
-    </div>
+          <audio ref={audioRef} id="myAudio" loop>
+        <source src="/assets/bgsound.mp3" type="audio/mpeg" />
+        Your browser does not support the audio element.
+      </audio>
+
+      <div id="audioControl" onClick={toggleAudio} className="cursor-pointer">
+        {audioPlaying ? (
+          <i className="fa-solid fa-volume-up" style={{ color: '#000' }}></i>
+        ) : (
+          <i className="fa-solid fa-volume-mute" style={{ color: '#000' }}></i>
+        )}
+      </div>
     <nav className="fixed top-0 left-0 right-0 z-50 bg-transparent px-3 py-2">
       <div className="flex items-center justify-between">
         <a className="flex items-center" href="#">
@@ -264,7 +272,7 @@ export default function Home() {
           id="toggleButton"
         >
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16"></path>
           </svg>
         </button>
         <div className="hidden lg:flex items-center space-x-8" id="navbarNav">
@@ -548,8 +556,8 @@ export default function Home() {
               WISH:
             </label>
             <textarea
-                value={name}
-                onChange={e => setName(e.target.value)}
+                value={wish}
+                onChange={e => setWish(e.target.value)}
                 disabled={loading}
               rows={1}
               className="w-full bg-white text-black mb-[15px] p-[5px] md:p-[10px] border-none rounded-lg"
@@ -582,7 +590,7 @@ export default function Home() {
           </p>
           <div className="grid grid-cols-2 gap-4 px-[0vw] md:px-[2vw] mb-[5vw]">
             <a
-              href="https://api.whatsapp.com/send/?phone=6282331558378&text=Aurel%20Sweet%20Seventeen%20Birthday%20Party\nNama%20(sesuai%20undangan)%20:%20{guestName}\nKehadiran%20:%20Hadir&type=phone_number&app_absent=0" 
+              href="https://api.whatsapp.com/send/?phone=6282331558378&text=Michelle%20Sweet%20Seventeen%20Birthday%20Party\nNama%20(sesuai%20undangan)%20:%20{guestName}\nKehadiran%20:%20Hadir&type=phone_number&app_absent=0" 
               target="_blank"
               type="button"
               className="btn btn-rsvp shadow p-[5px] md:p-[10px] md:py-[1vw] rounded-lg text-md md:text-lg bg-[#DAB585] text-black"
@@ -591,7 +599,7 @@ export default function Home() {
               onMouseOut={e => (e.currentTarget.style.backgroundColor = '#DAB585')}
               >YES</a>
             <a
-              href="https://api.whatsapp.com/send/?phone=6282331558378&text=Aurel%20Sweet%20Seventeen%20Birthday%20Party\nNama%20(sesuai%20undangan)%20:%20{guestName}\nKehadiran%20:%20tidak%20Hadir&type=phone_number&app_absent=0" 
+              href="https://api.whatsapp.com/send/?phone=6282331558378&text=Michelle%20Sweet%20Seventeen%20Birthday%20Party\nNama%20(sesuai%20undangan)%20:%20{guestName}\nKehadiran%20:%20tidak%20Hadir&type=phone_number&app_absent=0" 
               target="_blank"
               type="button"
               className="btn btn-rsvp shadow md:btn-lg p-[5px] md:p-[10px] rounded-lg md:py-[1vw] md:text-lg bg-[#DAB585] text-black"
@@ -631,7 +639,7 @@ export default function Home() {
               onClick={previousSlide}
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7"></path>
               </svg>
             </button>
             <button
@@ -640,7 +648,7 @@ export default function Home() {
               onClick={nextSlide}
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path>
               </svg>
             </button>
             <button
@@ -649,7 +657,7 @@ export default function Home() {
               onClick={closeModal}
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
               </svg>
             </button>
           </div>
