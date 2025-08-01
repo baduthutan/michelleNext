@@ -1,8 +1,9 @@
-import Image from "next/image";
 import { Geist, Geist_Mono } from "next/font/google";
 import { useRouter } from "next/router";
 import { supabase } from '@/utils/supabaseClient';
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import '@/styles/globals.css';
+import Head from "next/head";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -24,7 +25,12 @@ export default function Home() {
   const { g } = router.query;
   const [guestName, setGuestName] = useState("");
   const [validFor, setValidFor] = useState("");
+    const [name, setName] = useState("");
+  const [wish, setWish] = useState("");
   const [wishes, setWishes] = useState<Wishes[]>([]);
+  const [success, setSuccess] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!g) return;
@@ -38,8 +44,8 @@ export default function Home() {
         setGuestName(data.name);
         setValidFor(data.valid_for);
       } else {
-        setGuestName("");
-        setValidFor("");
+        setGuestName("Cleonima");
+        setValidFor("1");
       }
     };
     fetchGuest();
@@ -53,6 +59,22 @@ export default function Home() {
     };
     fetchWish();
   }, [g]);
+    const handleAddWish = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name || !wish) return;
+    const { error } = await supabase.from("wishes").insert({
+      name,
+      wish,
+    });
+    if (error) setError(error.message);
+    else {
+      setSuccess("Wish added successfully!");
+      setName("");
+      setWish("");
+      setTimeout(() => setSuccess(""), 1000);
+    }
+    setLoading(false);
+  };
     {/* --- HOOKS AND HANDLERS --- */}
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [audioPlaying, setAudioPlaying] = useState(true);
@@ -131,7 +153,7 @@ export default function Home() {
 
     {/* --- COUNTDOWN TIMER --- */}
       useEffect(() => {
-      const countDownDate = new Date(2025, 4, 28, 17, 30, 0, 0).getTime();
+      const countDownDate = new Date(2025, 7, 17, 17, 0, 0, 0).getTime();
       const interval = setInterval(() => {
         const now = new Date().getTime();
         const distance = countDownDate - now;
@@ -194,29 +216,12 @@ export default function Home() {
       - For carousel slides: show only the slide where index === carouselSlide
     */}
 
-
-    {/* --- AUDIO CONTROL JSX EXAMPLE --- */}
-    {/* 
-      <div id="audioControl" onClick={toggleAudio}>
-      {audioPlaying ? (
-        <i className="fa-solid fa-volume-up" style={{ color: "#000" }}></i>
-      ) : (
-        <i className="fa-solid fa-volume-mute" style={{ color: "#000" }}></i>
-      )}
-      </div>
-    */}
-
-    {/* --- MOBILE MENU JSX EXAMPLE --- */}
-    {/* 
-      <div className={`${mobileMenuOpen ? '' : 'hidden'} ...`} id="mobileMenu">...</div>
-    */}
-
     {/* --- MODAL JSX EXAMPLE --- */}
     {/* 
       <div className={`fixed ... ${modalOpen ? '' : 'hidden'}`} id="myModal">...</div>
       {Array.from({length: totalSlides}).map((_, i) => (
       <div key={i} className={`w-full flex-shrink-0 px-4 py-6 ${carouselSlide === i+1 ? '' : 'hidden'}`} id={`act${i+1}`}>
-        <img src={`assets/slide_6/g${i+1}.avif`} ... />
+        <img src={`/assets/slide_6/g${i+1}.avif`} ... />
       </div>
       ))}
     */}
@@ -224,18 +229,28 @@ export default function Home() {
 
   return (
   <body>
-    <audio id="myAudio" autoPlay loop>
-      <source src="assets/bgsound.mp3" type="audio/mpeg" />
+          <Head>
+        <script
+          src="https://kit.fontawesome.com/dacca0db2e.js"
+          crossOrigin="anonymous"
+        ></script>
+      </Head>
+    <audio ref={audioRef} id="myAudio" autoPlay loop>
+      <source src="/assets/bgsound.mp3" type="audio/mpeg" />
       Your browser does not support the audio element.
     </audio>
     <div id="audioControl" onClick={toggleAudio}>
-      <i className="fa-solid fa-volume-up" style={{ color: "#000" }}></i>
+      {audioPlaying ? (
+        <i className="fa-solid fa-volume-up" style={{ color: "#000" }}></i>
+      ) : (
+        <i className="fa-solid fa-volume-mute" style={{ color: "#000" }}></i>
+      )}
     </div>
     <nav className="fixed top-0 left-0 right-0 z-50 bg-transparent px-3 py-2">
       <div className="flex items-center justify-between">
         <a className="flex items-center" href="#">
           <img
-            src="assets/slide_1/bg1_1.avif"
+            src="/assets/slide_1/bg1_1.avif"
             alt="Illona Logo"
             width="80"
             height="45"
@@ -262,7 +277,7 @@ export default function Home() {
         </div>
       </div>
       {/* mobile */}
-      <div className="hidden absolute top-full left-0 right-0 bg-[#C3C3C4] bg-opacity-50" id="mobileMenu">
+      <div className={`${mobileMenuOpen ? '' : 'hidden'} absolute top-full left-0 right-0 bg-[#C3C3C4]/50`} id="mobileMenu">
         <div className="flex flex-col space-y-2 p-4">
           <a className="text-gray-800 font-medium hover:text-gray-600 transition-colors px-4 py-2" href="#2">Profile</a>
           <a className="text-gray-800 font-medium hover:text-gray-600 transition-colors px-4 py-2" href="#3">The Day</a>
@@ -275,52 +290,57 @@ export default function Home() {
     </nav>
     {/* break */}
     <div
-      className="bg bg-[url('assets/slide_1/bg1.avif')] md:bg-[url('assets/desktop/bg1.avif')]"
+      className="bg bg-[url('/assets/slide_1/bg1.avif')] md:bg-[url('/assets/desktop/bg1.avif')]"
       id="1"
     >
     </div>
     {/* break */}
    <div
-      className="bg bg-[url('assets/slide_2/bg2.avif')] md:bg-[url('assets/desktop/bg2.avif')]"
+      className="bg bg-[url('/assets/slide_2/bg2.avif')] md:bg-[url('/assets/desktop/bg2.avif')]"
       id="2"
     >
       <section className="text-center top-[0%]">
         <img
-          src="assets/slide_2/bg2_1.avif"
+          src="/assets/slide_2/bg2_1.avif"
           alt="invitation title"
-          className="img-fluid img-float pt-[45vw] mobile-com"
+          className="img-fluid img-float pt-[15vw] pl-[22vw] md:pl-[56vw] md:pt-[6vw] md:pr-[3vw]"
         />
         <img
-          src="assets/desktop/bg2_1.avif"
+          src="/assets/slide_2/bg2_2.avif"
           alt="invitation title"
-          className="img-fluid img-float mt-[0vw] ds-com"
+          className="img-fluid img-float pl-[23vw] mt-[5vw] md:pl-[18vw] md:-mt-[24vw] md:pr-[42vw]"
         />
       </section>
     </div>
     {/* break */}
     <div
-      className="bg bg-[url('assets/slide_3/bg3.avif')] md:bg-[url('assets/desktop/bg3.avif')]"
+      className="bg bg-[url('/assets/slide_3/bg3.avif')] md:bg-[url('/assets/desktop/bg3.avif')]"
       id="3"
     >
       <section className="text-center top-[0%]">
           <img
-            src="assets/slide_3/bg3_1.avif"
+            src="/assets/slide_3/bg3_1.avif"
             alt="date title"
-            className="img-fluid img-float mt-[75vw] mobile-com"
+            className="img-fluid img-float pl-[24vw] pr-[2vw] mt-[18vw] md:mt-[10vw] md:pl-[60vw] md:pr-[6.5vw]"
+          />
+                    <img
+            src="assets/slide_3/bg3_2.avif"
+            alt="date title"
+            className="img-fluid img-float pl-[22vw] pr-[13vw] mt-[8vw] mobile-com"
           />
           <img
             src="assets/desktop/bg3_1.avif"
             alt="date title"
-            className="img-fluid img-float pl-[26vw] mt-[13vw] ds-com"
+            className="img-fluid img-float pl-[8vw] pr-[41vw] -mt-[27vw] ds-com"
           />
-          <div className="translate-x-[17vw] -translate-y-[62vw] md:-mt-[3.5vw] md:-translate-x-[8.5vw] md:-translate-y-[27vw]">
-            <div className="grid grid-cols-3 timer justify-center px-[10vw] md:text-lg">
+          <div className="-translate-x-[19.5vw] -translate-y-[14vw] rotate-[8deg] md:rotate-[3deg] md:-mt-[3.5vw] md:translate-x-[8vw] md:-translate-y-[17.5vw] md:pl-[29vw]">
+            <div className="grid grid-cols-3 timer flex justify-center px-[23vw] md:px-[20vw] md:text-lg">
               <div
               >
                 <p id="day" className="text-[5vw] md:text-[3vw]">{timer.days}</p>
               </div>
               <div
-                className="mx-[2vw] md:mx-[1vw]"
+                className="mx-[0vw] md:mx-[1vw]"
               >
                 <p id="hrs" className="text-[5vw] md:text-[3vw]">{timer.hours}</p>
               </div>
@@ -334,40 +354,35 @@ export default function Home() {
     </div>
     {/* break */}
     <div
-      className="bg bg-[url('assets/slide_4/bg4.avif')] md:bg-[url('assets/desktop/bg4.avif')]"
+      className="bg bg-[url('/assets/slide_4/bg4.avif')] md:bg-[url('/assets/desktop/bg4.avif')]"
       id="4"
     >
     <section className="text-center top-[0%]">
       <div className="relative w-full">
-        <img
+          <img
           src="assets/slide_4/bg4_1.avif"
           alt="venue title"
-          className="img-fluid img-float mt-[3vw] pl-[10vw] pr-[14vw] md:mt-[5vw] md:pl-[53vw] md:pr-[6vw] relative z-20 pointer-events-none"
-        /> 
-        <a href="https://maps.app.goo.gl/r9uk4X3uGnQUuLRi7" className="block relative z-10 md:rotate-[-12deg]">
-          <img
-            src="assets/slide_4/bg4_2.avif"
-            alt="venue title"
-            className="img-fluid img-float pl-[10vw] md:pl-[53vw] pr-[0vw] md:pr-[2vw] -mt-[20vw] md:-mt-[10vw]"
-          />
-        </a> 
-        <img
-          src="assets/slide_4/bg4_3.avif"
-          alt="venue title"
-          className="img-fluid img-float -mt-[35vw] md:-mt-[2vw] md:pl-[54vw] md:pr-[3vw] relative z-20 pointer-events-none mobile-com"
+          className="img-fluid img-float mt-[16vw] pl-[16vw] pr-[15vw] md:mt-[12.5vw] md:pl-[57vw] md:pr-[10vw] relative z-20 pointer-events-none mobile-com"
         /> 
         <img
           src="assets/desktop/bg4_1.avif"
           alt="venue title"
-          className="img-fluid img-float -mt-[46vw] md:-mt-[50vw] md:pl-[0vw] md:pr-[28vw] relative z-20 pointer-events-none ds-com"
+          className="img-fluid img-float mt-[16vw] pl-[16vw] pr-[15vw] md:mt-[10vw] md:pl-[55vw] md:pr-[10vw] relative z-20 pointer-events-none ds-com"
         /> 
+        <a href="https://maps.app.goo.gl/xMLM8K2SXtgaP7k19" className="block relative z-10 md:rotate-[5deg]">
+          <img
+            src="assets/slide_4/bg4_2.avif"
+            alt="venue title"
+            className="img-fluid img-float pl-[3vw] md:pl-[32vw] pr-[44vw] md:pr-[41vw] mt-[18vw] md:-mt-[3vw]"
+          />
+        </a> 
       </div>
     </section>
   
     </div>
     {/* break */}
     <div
-      className="bg bg-[url('assets/slide_5/bg5.avif')] md:pt-[56.5%] md:bg-[url('assets/desktop/bg5.avif')]"
+      className="bg bg-[url('/assets/slide_5/bg5.avif')] md:pt-[56.5%] md:bg-[url('/assets/desktop/bg5.avif')]"
       id="5"
     >
       <section
@@ -376,155 +391,175 @@ export default function Home() {
         <img
           src="assets/slide_5/bg5_1.avif"
           alt="attire title"
-          className="img-fluid img-float pl-[4vw] pr-[40vw] mt-[22vw] mobile-com"
-        />
-        <img
-          src="assets/desktop/bg5_1.avif"
-          alt="attire title"
-          className="img-fluid img-float pl-[4vw] pr-[48vw] mt-[8vw] ds-com"
+          className="img-fluid img-float pl-[23vw] pr-[18vw] mt-[12vw] md:pl-[50vw] md:pr-[18vw] md:mt-[2vw]"
         />
           <img
           src="assets/slide_5/bg5_2.avif"
           alt="attire color"
-          className="img-fluid img-float mt-[10vw] pl-[15vw] pr-[15vw] md:pl-[50vw] md:pr-[15vw] md:-mt-[40vw]"
+          className="img-fluid img-float mt-[70vw] pl-[0vw] pr-[0vw] md:pl-[42vw] md:pr-[9vw] md:-mt-[2.5vw]"
         />
       </section>
     </div>
     {/* break */}
     <div
-      className="bg bg-[url('assets/slide_6/bg6.avif')] md:bg-[url('assets/desktop/bg6.avif')]"
+      className="bg bg-[url('/assets/slide_6/bg6.avif')] md:bg-[url('/assets/desktop/bg6.avif')]"
       id="6"
     >
       <section className="text-center top-[0%]">
         <img
           src="assets/slide_6/bg6_1.avif"
           alt="attire title"
-          className="img-fluid img-float pl-[10vw] pr-[10vw] mt-[11vw] mobile-com"
+          className="img-fluid img-float pl-[17vw] pr-[10vw] mt-[11vw] md:mt-[2vw] md:pl-[32vw] md:pr-[32vw]"
         />
-        <img
-          src="assets/desktop/bg6_1.avif"
-          alt="attire title"
-          className="img-fluid img-float pl-[7vw] pr-[46.5vw] mt-[10vw] ds-com"
-        />
-            <div className="grid grid-cols-1 -mt-[6vw] gap-x-[0vw] pl-[37vw] pr-[10vw] md:-mt-[36vw] md:pl-[55vw] md:pr-[10vw]">
-              <div className="rotate-[17deg] md:-rotate-[17deg] ml-[18vw] md:ml-[1vw] md:mr-[19.5vw]">
+            <div className="grid grid-cols-2 mt-[2vw] gap-x-[0vw] pl-[13vw] pr-[10vw] md:grid-cols-3 md:pl-[26vw] md:pr-[26vw] md:mt-[0vw]">
+              <div className="flex justify-center">
                 <img
-                src="assets/slide_6/bg6_2.avif"
-                alt="gallery img 3"
-                className="img-fluid img-float"
-                onClick={() => showSlide(1)}
-              />
+                  src="assets/slide_6/bg6_2.avif"
+                  alt="gallery img 3"
+                  className="img-fluid img-float rounded-full cursor-pointer"
+                  style={{
+                    aspectRatio: '1 / 1',
+                    objectFit: 'cover',
+                    width: '100%',
+                    maxWidth: '100%',
+                  }}
+                  onClick={() => showSlide(1)}
+                />
               </div>
-              <div className="-rotate-[17deg] md:rotate-[17deg] mr-[21vw] -mt-[10.5vw] md:ml-[14vw] md:mr-[6vw]">
+              <div className="flex justify-center">
                 <img
-                src="assets/slide_6/bg6_3.avif"
-                alt="gallery img 3"
-                className="img-fluid img-float"
-                onClick={() => showSlide(2)}
-              /> 
+                  src="assets/slide_6/bg6_3.avif"
+                  alt="gallery img 3"
+                  className="img-fluid img-float rounded-full cursor-pointer"
+                  style={{
+                    aspectRatio: '1 / 1',
+                    objectFit: 'cover',
+                    width: '100%',
+                    maxWidth: '100%',
+                  }}
+                  onClick={() => showSlide(2)}
+                /> 
               </div>
-              <div className="rotate-[17deg] md:-rotate-[17deg] ml-[21vw] -mt-[9vw] md:ml-[0vw] md:mr-[20vw] md:-mt-[1vw]">
+              <div className="flex justify-center ds-com">
                 <img
-                src="assets/slide_6/bg6_4.avif"
-                alt="gallery img 3"
-                className="img-fluid img-float"
-                onClick={() => showSlide(3)}
-              />
+                  src="assets/slide_6/bg6_4.avif"
+                  alt="gallery img 3"
+                  className="img-fluid img-float rounded-full cursor-pointer ds-com"
+                  style={{
+                    aspectRatio: '1 / 1',
+                    objectFit: 'cover',
+                    width: '100%',
+                    maxWidth: '100%',
+                  }}
+                  onClick={() => showSlide(3)}
+                />
               </div>
-              <div className="-rotate-[17deg] md:rotate-[17deg] ml-[3vw] mr-[18vw] -mt-[10vw] md:ml-[12vw] md:mr-[8vw]">
-                <img
-                src="assets/slide_6/bg6_5.avif"
-                alt="gallery img 3"
-                className="img-fluid img-float"
-                onClick={() => showSlide(4)}
-              /> 
             </div>
+            <div className="grid grid-cols-1 -mt-[6vw] gap-x-[0vw] pl-[34vw] pr-[30vw] mobile-com">
+              <div className="flex justify-center mobile-com">
+                <img
+                  src="assets/slide_6/bg6_4.avif"
+                  alt="gallery img 3"
+                  className="img-fluid img-float rounded-full cursor-pointer mobile-com"
+                  style={{
+                    aspectRatio: '1 / 1',
+                    objectFit: 'cover',
+                    width: '100%',
+                    maxWidth: '100%',
+                  }}
+                  onClick={() => showSlide(3)}
+                />
               </div>
+            </div>
+            <div className="grid grid-cols-2 -mt-[6vw] gap-x-[0vw] pl-[13vw] pr-[10vw] md:pl-[35vw] md:pr-[35vw] md:-mt-[2vw]">
+              <div className="flex justify-center">
+                <img
+                  src="assets/slide_6/bg6_5.avif"
+                  alt="gallery img 3"
+                  className="img-fluid img-float rounded-full cursor-pointer"
+                  style={{
+                    aspectRatio: '1 / 1',
+                    objectFit: 'cover',
+                    width: '100%',
+                    maxWidth: '100%',
+                  }}
+                  onClick={() => showSlide(4)}
+                />
+              </div>
+              <div className="flex justify-center">
+                <img
+                  src="assets/slide_6/bg6_6.avif"
+                  alt="gallery img 3"
+                  className="img-fluid img-float rounded-full cursor-pointer"
+                  style={{
+                    aspectRatio: '1 / 1',
+                    objectFit: 'cover',
+                    width: '100%',
+                    maxWidth: '100%',
+                  }}
+                  onClick={() => showSlide(5)}
+                />
+              </div>
+            </div>
           <div>
             <img
-            src="assets/slide_6/bg6_6.avif"
+            src="assets/slide_6/bg6_7.avif"
             alt="attire title"
-            className="img-fluid img-float pl-[9vw] pr-[9vw] mt-[8vw] md:mt-[0vw] md:pl-[28vw] md:pr-[28vw] mobile-com"
+            className="img-fluid img-float pl-[32vw] pr-[25vw] mt-[1vw] md:mt-[0vw] md:pl-[40vw] md:pr-[40vw]"
           />
           </div>
       </section>
     </div>
-    <div
-    className="bg bg-[url('assets/slide_a/bga.avif')] md:bg-[url('assets/slide_a/bga_ds.avif')] md:pt-[61.6%]"
-    
-  >
-    <section className="text-center top-[0%]">
-      <img
-        src="assets/slide_a/a1.avif"
-        alt="invitation title"
-        className="img-fluid img-float mt-[18vw] pl-[48vw] md:mt-[15vw] md:pl-[34vw] md:pr-[34vw]"
-      />
-      <img
-        src="assets/slide_a/a2.avif"
-        alt="invitation title"
-        className="img-fluid img-float mt-[84vw] pl-[51vw] md:mt-[5vw] md:pl-[47vw] md:pr-[26vw]"
-      />
-    </section>
-  </div>
-  <div
-    className="bg bg-[url('assets/slide_b/bgb.avif')] md:bg-[url('assets/slide_b/bgb_ds.avif')]"
-    
-  >
-    <section className="text-center top-[0%]">
-      <img
-        src="assets/slide_b/b1.avif"
-        alt="invitation title"
-        className="img-fluid img-float mt-[90vw] pr-[53vw] md:mt-[24vw] md:pr-[72vw]"
-      />
-
-    </section>
-  </div>
   
     {/* break */}
     <div
-      className="bg bg-[url('assets/slide_7/bgg7.avif')] pt-[198%] text-[12px] md:bg-[url('assets/desktop/bg7.avif')] md:pt-[117%]"
+      className="bg2 bg-[url('/assets/slide_7/bg7.avif')] pt-[208.6%] text-[12px] md:bg-[url('/assets/desktop/bg7.avif')] md:pt-[99%]"
       id="7"
     >
       <section
         className="text-center top-[0%]"
       >
         <img
-          src="assets/slide_7/bg7_1.avif"
+          src="/assets/slide_7/bg7_1.avif"
           alt="invitation"
-          className="img-fluid img-float pl-[4vw] pr-[6vw] mt-[5vw] md:pl-[22vw] md:pr-[22vw] md:-mt-[5vw]"
+          className="img-fluid img-float pl-[8vw] pr-[10vw] mt-[12vw] md:pl-[32vw] md:pr-[32vw] md:mt-[9vw]"
         />
 
-        <div className="pl-[18vw] pr-[18vw] mt-[7vw] md:mt-[4vw] md:px-[33vw]">
+        <div className="pl-[20vw] pr-[20vw] mt-[17vw] md:mt-[10vw] md:px-[36vw]">
             <form
-            action="{{ route('guests.wish') }}"
-            method="post"
+            onSubmit={handleAddWish}
             className="wish-form text-slate-50"
           >
-            <label htmlFor="sender" className="text-center text-black fw-light w-100 text-[4vw] mb-[4px]">
+            <div className="">
+            <label className="text-center text-black fw-light w-100 text-[4vw] mb-[4px]">
               NAMA:
             </label>
             <input
               type="text"
-              name="sender"
-              id="sender"
-                className="w-full mb-[10px] p-[5px] md:p-[10px] border-none rounded-lg"
+              value={name}
+                onChange={e => setName(e.target.value)}
+                disabled={loading}
+                className="w-full bg-white mb-[10px] p-[5px] md:p-[10px] border-none rounded-lg"
               required
             />
+            </div>
 
-            <label htmlFor="wish" className="text-center text-black fw-light w-full text-[4vw] mb-[4px]">
+            <label className="text-center text-black fw-light w-full text-[4vw] mb-[4px]">
               WISH:
             </label>
             <textarea
-              name="wish"
-              id="wish"
+                value={name}
+                onChange={e => setName(e.target.value)}
+                disabled={loading}
               rows={1}
-              className="w-full mb-[15px] p-[5px] md:p-[10px] border-none rounded-lg"
+              className="w-full bg-white text-black mb-[15px] p-[5px] md:p-[10px] border-none rounded-lg"
               required
             ></textarea>
 
             <button
               type="submit"
               className="btn w-full mb-[2px] border-none p-[5px] md:p-[10px] rounded-lg bg-[#DAB585] text-black hover:text-black"
+                            disabled={loading}
               style={{ transition: "background-color 0.3s", backgroundColor: "#DAB585" }}
               onMouseOver={e => (e.currentTarget.style.backgroundColor = '#E6C68A')}
               onMouseOut={e => (e.currentTarget.style.backgroundColor = '#DAB585')}
@@ -535,7 +570,7 @@ export default function Home() {
             <div className="max-h-[28vw] mt-[1vw] md:mt-[4vw] overflow-y-scroll -mb-[5vw] md:mb-[4vw] md:max-h-[14vw]">
               {wishes.map(wish => (
                 <div className="p-[5px] border-b-4 border-black md:text-lg text-black">
-                  { wish.sender }<br />
+                  { wish.name }<br />
                   { wish.wish }
                 </div>
               ))}
@@ -569,7 +604,7 @@ export default function Home() {
       </section>
       <section className="bottom-[2%] px-[2vw] md:bottom-[2%] md:px-[24vw]">
         <img
-          src="assets/slide_7/bg7_2.avif"
+          src="/assets/slide_7/bg7_2.avif"
           alt="invitation"
           className="img-fluid img-float px-4 thanks"
         />
@@ -577,83 +612,18 @@ export default function Home() {
     </div>
    {/* break */}
     <div
-      className="fixed inset-0 z-50 hidden bg-black bg-opacity-50 flex items-center justify-center"
+      className={`${modalOpen ? '' : 'hidden'} fixed inset-0 z-50 bg-black/50 flex items-center justify-center`}
       id="myModal"
     >
       <div className="relative max-w-4xl w-full mx-4">
         <div className="bg-transparent rounded-lg overflow-hidden">
           <div className="relative" id="carouselExample">
             <div className="flex transition-transform duration-300 ease-in-out">
-              <div className="w-full flex-shrink-0 px-4 py-6" id="act1">
-                <img
-                  src="assets/slide_6/g1.avif"
-                  className="block w-full h-auto lg:max-h-[80vh] rounded object-contain"
-                  alt="Gallery image 1"
-                />
-              </div>
-              <div className="w-full flex-shrink-0 px-4 py-6 hidden" id="act2">
-                <img
-                  src="assets/slide_6/g2.avif"
-                  className="block w-full h-auto lg:max-h-[80vh] rounded object-contain"
-                  alt="Gallery image 2"
-                />
-              </div>
-              <div className="w-full flex-shrink-0 px-4 py-6 hidden" id="act3">
-                <img
-                  src="assets/slide_6/g3.avif"
-                  className="block w-full h-auto lg:max-h-[80vh] rounded object-contain"
-                  alt="Gallery image 3"
-                />
-              </div>
-              <div className="w-full flex-shrink-0 px-4 py-6 hidden" id="act4">
-                <img
-                  src="assets/slide_6/g4.avif"
-                  className="block w-full h-auto lg:max-h-[80vh] rounded object-contain"
-                  alt="Gallery image 4"
-                />
-              </div>
-              <div className="w-full flex-shrink-0 px-4 py-6 hidden" id="act5">
-                <img
-                  src="assets/slide_6/g5.avif"
-                  className="block w-full h-auto lg:max-h-[80vh] rounded object-contain"
-                  alt="Gallery image 5"
-                />
-              </div>
-              <div className="w-full flex-shrink-0 px-4 py-6 hidden" id="act6">
-                <img
-                  src="assets/slide_6/g6.avif"
-                  className="block w-full h-auto lg:max-h-[80vh] rounded object-contain"
-                  alt="Gallery image 6"
-                />
-              </div>
-              <div className="w-full flex-shrink-0 px-4 py-6 hidden" id="act7">
-                <img
-                  src="assets/slide_6/g7.avif"
-                  className="block w-full h-auto lg:max-h-[80vh] rounded object-contain"
-                  alt="Gallery image 7"
-                />
-              </div>
-              <div className="w-full flex-shrink-0 px-4 py-6 hidden" id="act8">
-                <img
-                  src="assets/slide_6/g8.avif"
-                  className="block w-full h-auto lg:max-h-[80vh] rounded object-contain"
-                  alt="Gallery image 8"
-                />
-              </div>
-              <div className="w-full flex-shrink-0 px-4 py-6 hidden" id="act9">
-                <img
-                  src="assets/slide_6/g9.avif"
-                  className="block w-full h-auto lg:max-h-[80vh] rounded object-contain"
-                  alt="Gallery image 9"
-                />
-              </div>
-              <div className="w-full flex-shrink-0 px-4 py-6 hidden" id="act10">
-                <img
-                  src="assets/slide_6/g10.avif"
-                  className="block w-full h-auto lg:max-h-[80vh] rounded object-contain"
-                  alt="Gallery image 10"
-                />
-              </div>
+            {Array.from({length: totalSlides}).map((_, i) => (
+            <div key={i} className={`w-full flex-shrink-0 px-4 py-6 ${carouselSlide === i+1 ? '' : 'hidden'}`} id={`act${i+1}`}>
+              <img src={`/assets/slide_6/g${i+1}.avif`} className="block w-full h-auto lg:max-h-[80vh] rounded object-contain" />
+            </div>
+            ))}
             </div>
             <button
               className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-white bg-opacity-80 hover:bg-opacity-100 text-gray-800 p-2 rounded-full shadow-lg transition-all duration-200"
@@ -687,16 +657,16 @@ export default function Home() {
       </div>
     </div>
     <div id="gif"></div>
-    <div id="overlay" onClick={hideOverlay}>
+    <div id="overlay" onClick={hideOverlay} className={showOverlay ? '' : 'hidden'}>
       <section
         id="overlay-contents"
         className="flex flex-col justify-center items-center"
       >
-        <div className="bg-[url('assets/cover/bgcover_2.avif')] md:bg-[url('assets/cover/bgcover_1.avif')] dear-box translate-y-[7vw] md:translate-y-[11vw]">
+        <div className="bg-[url('/assets/cover/bgcover_1.avif')] md:bg-[url('/assets/cover/bgcover_1.avif')] dear-box translate-y-[7vw] md:-translate-y-[2vw]">
           <p className="translate-y-[-7vw] text-light text-dark text-2xl md:text-3xl md:translate-y-[-10vw]">{guestName}</p>
         </div>
         <p
-          className="cinzel text-bold mb-[2vw] md:mb-[1vw] mt-[4vw] text-md px-3 md:text-[1.8vw] text-white md:text-black"
+          className="cinzel text-bold mb-[2vw] md:mb-[1vw] mt-[4vw] text-md px-3 md:text-[1.8vw] text-black md:text-white"
         >
           Valid for: {validFor} person
         </p>
